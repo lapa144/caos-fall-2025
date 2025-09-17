@@ -2,6 +2,13 @@
 #include <unused.hpp>  // TODO: remove before flight.
 
 ListNode* Reverse(ListNode* node) {
-    UNUSED(node);  // TODO: remove before flight.
-    return nullptr;  // TODO: remove before flight.
+    ListNode *prev, *next;
+    prev = nullptr;
+    while (node) {
+        next = node->next;
+        node->next = prev;
+        prev = node;
+        node = next;
+    }
+    return prev;
 }
