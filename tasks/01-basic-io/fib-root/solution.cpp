@@ -34,12 +34,10 @@ void fib_build(int64_t* fib) {
     fib[0] = 0;
     fib[1] = 1;
     int cur = 2;
-    while (true) {
-        __int128 nxt = (__int128)fib[cur - 1] + (__int128)fib[cur - 2];
-        if (nxt > std::numeric_limits<int64_t>::max()) {
-            break;
-        }
-        fib[cur++] = (int64_t)nxt;
+    const int64_t MAX = std::numeric_limits<int64_t>::max();
+    while (cur < 100 && fib[cur - 1] <= MAX - fib[cur - 2]) {
+        fib[cur] = fib[cur - 1] + fib[cur - 2];
+        ++cur;
     }
     fib[cur] = -1;
 }
