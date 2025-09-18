@@ -2,11 +2,10 @@
 
 #include <utility>
 
-#include <unused.hpp>  // TODO: remove before flight.
+#include <unused.hpp>
 
 class List {
   public:
-    // Non-copyable
     List(const List&) = delete;
     List& operator=(const List&) = delete;
 
@@ -21,6 +20,8 @@ class List {
     }
 
     List() {
+        head_.next = &head_;
+        head_.prev = &head_;
     }
 
     ~List() {
@@ -28,58 +29,127 @@ class List {
     }
 
     void PushBack(int value) {
-        UNUSED(value);  // TODO: remove before flight.
+        Node* n = new Node(value);
+        Node* pos = &head_;
+        n->next = pos;
+        n->prev = pos->prev;
+        pos->prev->next = n;
+        pos->prev = n;
     }
 
     void PushFront(int value) {
-        UNUSED(value);  // TODO: remove before flight.
+        Node* n = new Node(value);
+        Node* pos = head_.next;
+        n->next = pos;
+        n->prev = pos->prev;
+        pos->prev->next = n;
+        pos->prev = n;
     }
 
     void PopBack() {
-        // TODO: your code here.
+        Node* n = head_.prev;
+        n->prev->next = &head_;
+        head_.prev = n->prev;
+        delete n;
     }
 
     void PopFront() {
-        // TODO: your code here.
+        Node* n = head_.next;
+        n->next->prev = &head_;
+        head_.next = n->next;
+        delete n;
     }
 
     int& Back() {
-        // TODO: your code here.
-        throw "TODO";
+        return head_.prev->value;
     }
 
     int& Front() {
-        // TODO: your code here.
-        throw "TODO";
+        return head_.next->value;
     }
 
     bool IsEmpty() const {
-        // TODO: your code here.
-        throw "TODO";
+        return head_.next == &head_;
     }
 
     void Swap(List& other) {
-        UNUSED(other);  // TODO: remove before flight.
+        if (this == &other) {
+            return;
+        }
+
+        const bool a_empty = IsEmpty();
+        const bool b_empty = other.IsEmpty();
+
+        if (a_empty && b_empty) {
+
+            return;
+        } else if (a_empty && !b_empty) {
+            head_.next = other.head_.next;
+            head_.prev = other.head_.prev;
+            head_.next->prev = &head_;
+            head_.prev->next = &head_;
+            other.head_.next = &other.head_;
+            other.head_.prev = &other.head_;
+        } else if (!a_empty && b_empty) {
+            other.head_.next = head_.next;
+            other.head_.prev = head_.prev;
+            other.head_.next->prev = &other.head_;
+            other.head_.prev->next = &other.head_;
+            head_.next = &head_;
+            head_.prev = &head_;
+        } else {
+            std::swap(head_.next, other.head_.next);
+            std::swap(head_.prev, other.head_.prev);
+            head_.next->prev = &head_;
+            head_.prev->next = &head_;
+            other.head_.next->prev = &other.head_;
+            other.head_.prev->next = &other.head_;
+        }
     }
 
     void Clear() {
-        // TODO: your code here.
+        Node* cur = head_.next;
+        while (cur != &head_) {
+            Node* nxt = cur->next;
+            delete cur;
+            cur = nxt;
+        }
+        head_.next = &head_;
+        head_.prev = &head_;
     }
 
-    // https://en.cppreference.com/w/cpp/container/list/splice
-    // Expected behavior:
-    // l1 = {1, 2, 3};
-    // l1.Splice({4, 5, 6});
-    // l1 == {1, 2, 3, 4, 5, 6};
     void Splice(List& other) {
-        UNUSED(other);  // TODO: remove before flight.
+        if (this == &other || other.IsEmpty()) {
+            return;
+        }
+        Node* first = other.head_.next;
+        Node* last = other.head_.prev;
+
+        head_.prev->next = first;
+        first->prev = head_.prev;
+
+        last->next = &head_;
+        head_.prev = last;
+
+        other.head_.next = &other.head_;
+        other.head_.prev = &other.head_;
     }
 
     template <class F>
     void ForEachElement(F&& f) const {
-        UNUSED(f);  // TODO: remove before flight.
+        for (Node* cur = head_.next; cur != &head_; cur = cur->next) {
+            f(static_cast<const int&>(cur->value));
+        }
     }
 
   private:
-    // TODO: your code here.
+    struct Node {
+        Node* prev = nullptr;
+        Node* next = nullptr;
+        int value = 0;
+        Node() = default;
+        Node(int v) : value(v) {};
+    };
+
+    Node head_{};
 };
