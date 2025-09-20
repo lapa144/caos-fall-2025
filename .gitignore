@@ -338,3 +338,4 @@ tags
 tasks/**/run/
 
 .cargo-home
+cmake-build-debug/
