@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cerrno>
+#include <cstring>
 #include <string_view>
 #include <unistd.h>
 #include <vector>
@@ -22,6 +23,16 @@ struct BufWriter {
     int Write(std::string_view data) {
         const char* p = data.data();
         size_t n = data.size();
+
+        if (buf_.empty()) {
+            while (n > 0) {
+                ssize_t w = ::write(fd_, p, n);
+                if (w > 0) { p += (size_t)w; n -= (size_t)w; }
+                else if (w == -1 && errno == EINTR) { continue; }
+                else { return -errno; }
+            }
+            return 0;
+        }
 
         while (n > 0) {
             size_t space = buf_.size() - filled_;
