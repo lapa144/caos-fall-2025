@@ -54,10 +54,10 @@ int main(int argc, const char* argv[]) {
                 st.push_back({abs, rel});
             } else if (t == DT_LNK) {
                 std::cout << "l " << rel << "\n";
+            } else if (t == DT_REG) {
+                if (!hidden_name) std::cout << "f " << rel << "\n";
             } else {
-                if (!hidden_name) {
-                    std::cout << "f " << rel << "\n";
-                }
+                continue;
             }
         }
 
