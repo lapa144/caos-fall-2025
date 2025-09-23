@@ -1,13 +1,14 @@
 #pragma once
 
+#include <cerrno>
 #include <string_view>
 #include <unistd.h>
-
-#include <unused.hpp>  // TODO: remove before flight.
+#include <vector>
 
 struct BufWriter {
     BufWriter(int fd, size_t buf_capacity) : fd_(fd) {
-        UNUSED(buf_capacity);  // TODO: remove before flight.
+        buf_.resize(buf_capacity);
+        filled_ = 0;
     }
 
     // Non-copyable
@@ -19,23 +20,49 @@ struct BufWriter {
     BufWriter& operator=(BufWriter&&) = delete;
 
     int Write(std::string_view data) {
-        UNUSED(data, fd_);  // TODO: remove before flight.
-        // TODO: your code here.
+        const char* p = data.data();
+        size_t n = data.size();
+
+        while (n > 0) {
+            size_t space = buf_.size() - filled_;
+            if (space == 0) {
+                int rc = Flush();
+                if (rc != 0) {
+                    return rc;
+                }
+                space = buf_.size();
+            }
+            size_t take = (n < space) ? n : space;
+            std::memcpy(buf_.data() + filled_, p, take);
+            filled_ += take;
+            p += take;
+            n -= take;
+        }
         return 0;
     }
 
     int Flush() {
-        // TODO: your code here.
+        size_t off = 0;
+        while (off < filled_) {
+            ssize_t w = ::write(fd_, buf_.data() + off, filled_ - off);
+            if (w > 0) {
+                off += static_cast<size_t>(w);
+            } else if (w == -1 && errno == EINTR) {
+                continue;
+            } else {
+                return -errno;
+            }
+        }
+        filled_ = 0;
         return 0;
     }
 
     ~BufWriter() {
-        // Best effort
         Flush();
     }
 
   private:
-
     int fd_;
-    // TODO: your code here.
+    std::vector<char> buf_;
+    size_t filled_;
 };
