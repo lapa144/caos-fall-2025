@@ -27,9 +27,14 @@ struct BufWriter {
         if (buf_.empty()) {
             while (n > 0) {
                 ssize_t w = ::write(fd_, p, n);
-                if (w > 0) { p += (size_t)w; n -= (size_t)w; }
-                else if (w == -1 && errno == EINTR) { continue; }
-                else { return -errno; }
+                if (w > 0) {
+                    p += (size_t)w;
+                    n -= (size_t)w;
+                } else if (w == -1 && errno == EINTR) {
+                    continue;
+                } else {
+                    return -errno;
+                }
             }
             return 0;
         }
