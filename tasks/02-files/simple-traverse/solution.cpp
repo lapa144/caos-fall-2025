@@ -55,7 +55,9 @@ int main(int argc, const char* argv[]) {
             } else if (t == DT_LNK) {
                 std::cout << "l " << rel << "\n";
             } else if (t == DT_REG) {
-                if (!hidden_name) std::cout << "f " << rel << "\n";
+                if (!hidden_name) {
+                    std::cout << "f " << rel << "\n";
+                }
             } else {
                 continue;
             }
