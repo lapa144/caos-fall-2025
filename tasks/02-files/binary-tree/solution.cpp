@@ -34,14 +34,23 @@ int main(int argc, char* argv[]) {
             st.push_back(cur);
             Node node;
             char buf[sizeof(Node)];
-            ssize_t bytes_read = pread(fd, buf, NODE_SIZE, NODE_SIZE * cur);
-            if (bytes_read == 0) {
-                std::cout << '\n';
-                close(fd);
-                return 0;
-            }
-            if (bytes_read != NODE_SIZE) {
-                return -1;
+
+            ssize_t got = 0;
+            off_t off = NODE_SIZE * cur;
+            while (got < NODE_SIZE) {
+                ssize_t r = pread(fd, buf + got, NODE_SIZE - got, off + got);
+                if (r == 0) {
+                    if (got == 0) {
+                        std::cout << '\n';
+                        close(fd);
+                        return 0;
+                    }
+                    return -1;
+                }
+                if (r < 0) {
+                    return -1;
+                }
+                got += r;
             }
             memcpy(&node, buf, NODE_SIZE);
 
@@ -61,9 +70,15 @@ int main(int argc, char* argv[]) {
 
         Node node;
         char buf[sizeof(Node)];
-        ssize_t bytes_read = pread(fd, buf, NODE_SIZE, NODE_SIZE * cur);
-        if (bytes_read != NODE_SIZE) {
-            return -1;
+
+        ssize_t got = 0;
+        off_t off = NODE_SIZE * cur;
+        while (got < NODE_SIZE) {
+            ssize_t r = pread(fd, buf + got, NODE_SIZE - got, off + got);
+            if (r <= 0) {
+                return -1;
+            }
+            got += r;
         }
         memcpy(&node, buf, NODE_SIZE);
 
