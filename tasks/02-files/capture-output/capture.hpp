@@ -25,22 +25,24 @@ CaptureOutput(F&& f, std::string_view input) {
         return e;
     }
 
-    int in[2], out[2], errp[2];
+    int in[2]{-1, -1}, out[2]{-1, -1}, errp[2]{-1, -1};
 
-    if (pipe(in) || pipe(out) || pipe(errp)) {
+    if (pipe(in) == -1 || pipe(out) == -1 || pipe(errp) == -1) {
         int e = errno;
-        if (in[0] >= 0) {
+
+        if (in[0] != -1) {
             close(in[0]);
             close(in[1]);
         }
-        if (out[0] >= 0) {
+        if (out[0] != -1) {
             close(out[0]);
             close(out[1]);
         }
-        if (errp[0] >= 0) {
+        if (errp[0] != -1) {
             close(errp[0]);
             close(errp[1]);
         }
+
         close(s0);
         close(s1);
         close(s2);
