@@ -41,7 +41,7 @@ int main(int argc, char* argv[]) {
             memcpy(&node, buf, NODE_SIZE);
 
             if (node.right_idx > 0) {
-                cur = node.right_idx;
+                cur = node.right_idx - 1;
             } else {
                 cur = -1;
             }
@@ -64,7 +64,7 @@ int main(int argc, char* argv[]) {
 
         std ::cout << node.key << " ";
         if (node.left_idx > 0) {
-            cur = node.left_idx;
+            cur = node.left_idx - 1;
         } else {
             cur = -1;
         }
