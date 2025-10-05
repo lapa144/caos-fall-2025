@@ -15,7 +15,7 @@ struct AllocatorState {
         FreeNode* next;
     };
 
-    FreeNode* head = nullptr;
+    FreeNode* head;  // no default member initializer -> trivially constructible
 
     void* Allocate16() {
         if (head) {
@@ -30,11 +30,12 @@ struct AllocatorState {
         }
         char* start = static_cast<char*>(page);
         for (size_t i = 0; i < kBlocksPerPage; ++i) {
-            auto* now = reinterpret_cast<FreeNode*>(start + i * kBlockSize);
-            now->next =
-                (i + 1 < kBlocksPerPage)
-                    ? reinterpret_cast<FreeNode*>(start + (i + 1) * kBlockSize)
-                    : nullptr;
+            auto* now = static_cast<FreeNode*>(
+                static_cast<void*>(start + i * kBlockSize));
+            now->next = (i + 1 < kBlocksPerPage)
+                            ? static_cast<FreeNode*>(static_cast<void*>(
+                                  start + (i + 1) * kBlockSize))
+                            : nullptr;
         }
         head = static_cast<FreeNode*>(page);
         void* blk = head;
