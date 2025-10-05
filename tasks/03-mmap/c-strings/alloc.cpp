@@ -49,4 +49,5 @@ char* AStrCat(const char* s1, const char* s2) {
 }
 
 void Deallocate(char* str) {
-    std::free(str);
+    free(str);
+}
