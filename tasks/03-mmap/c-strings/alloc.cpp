@@ -1,8 +1,6 @@
 #include "c-strings.hpp"
 
 #include <cstdlib>
-#include <cstring>
-#include <unused.hpp>  // TODO: remove before flight.
 
 char* StrDup(const char* str) {
     size_t len = StrLen(str);
