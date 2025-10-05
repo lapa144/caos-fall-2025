@@ -4,7 +4,6 @@
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <unistd.h>
-#include <unused.hpp>  // TODO: remove before flight.
 #include <vector>
 
 struct Node {
@@ -23,20 +22,24 @@ int main(int argc, char* argv[]) {
     if (fd == -1) {
         return -1;
     }
+
     struct stat st{};
     if (fstat(fd, &st) == -1) {
         return -1;
     }
+
     size_t size = st.st_size;
-    if (size == 0) {
+    if (size == 0 || size % sizeof(Node) != 0) {
         return -1;
     }
+
     void* data = mmap(nullptr, size, PROT_READ, MAP_PRIVATE, fd, 0);
     if (data == MAP_FAILED) {
         return -1;
     }
-    Node* a = data;
-    size_t = size / sizeof(Node);
+
+    Node* a = static_cast<Node*>(data);
+    size_t n = size / sizeof(Node);
 
     std::vector<int32_t> stck;
     int32_t cur = 0;
@@ -52,8 +55,10 @@ int main(int argc, char* argv[]) {
             int32_t r = a[cur].right_idx;
             cur = (r == 0) ? -1 : r;
         }
+
         int32_t idx = stck.back();
         stck.pop_back();
+
         std::printf("%d ", a[idx].key);
         int32_t l = a[idx].left_idx;
         cur = (l == 0) ? -1 : l;
