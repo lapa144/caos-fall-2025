@@ -6,6 +6,7 @@
 #include <unistd.h>
 #include <variant>
 
+#include <cstdio>
 #include <errno.h>
 #include <fcntl.h>
 #include <sys/mman.h>
@@ -36,7 +37,14 @@ struct RingBuffer {
 
         int fd = memfd_create("magic-ring", MFD_CLOEXEC);
         if (fd < 0) {
-            return int(errno);
+            char name[64];
+            std::snprintf(name, sizeof(name), "/magic_ring_%d_%p", getpid(),
+                          (void*)&rb);
+            fd = shm_open(name, O_RDWR | O_CREAT | O_EXCL, 0600);
+            if (fd < 0) {
+                return int(errno);
+            }
+            shm_unlink(name);
         }
         if (ftruncate(fd, rb.map_size_) < 0) {
             int e = errno;
