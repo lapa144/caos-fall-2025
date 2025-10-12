@@ -44,54 +44,14 @@ struct RingBuffer {
             return int(errno);
         }
 
-        int fd = memfd_create("magic-ring", MFD_CLOEXEC);
-        if (fd < 0) {
-            char name[64];
-            std::snprintf(name, sizeof(name), "/magic_ring_%d_%p", getpid(),
-                          (void*)&rb);
-            fd = shm_open(name, O_RDWR | O_CREAT | O_EXCL, 0600);
-            if (fd >= 0) {
-                shm_unlink(name);
-            }
-        }
-
-        if (fd >= 0) {
-            if (ftruncate(fd, rb.map_size_) < 0) {
-                int e = errno;
-                close(fd);
-                munmap(reserve, rb.map_size_ * 2);
-                return int(e);
-            }
-            void* first = mmap(reserve, rb.map_size_, PROT_READ | PROT_WRITE,
-                               MAP_SHARED | MAP_FIXED, fd, 0);
-            if (first == MAP_FAILED) {
-                int e = errno;
-                munmap(reserve, rb.map_size_ * 2);
-                close(fd);
-                return int(e);
-            }
-            void* second =
-                mmap(static_cast<char*>(reserve) + rb.map_size_, rb.map_size_,
-                     PROT_READ | PROT_WRITE, MAP_SHARED | MAP_FIXED, fd, 0);
-            if (second == MAP_FAILED) {
-                int e = errno;
-                munmap(first, rb.map_size_);
-                munmap(reserve, rb.map_size_ * 2);
-                close(fd);
-                return int(e);
-            }
-            close(fd);
-            rb.base_ = static_cast<ElementType*>(first);
-            return rb;
-        }
-
         void* first = mmap(reserve, rb.map_size_, PROT_READ | PROT_WRITE,
-                           MAP_SHARED | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
+                           MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
         if (first == MAP_FAILED) {
             int e = errno;
             munmap(reserve, rb.map_size_ * 2);
             return int(e);
         }
+
         void* second_addr = static_cast<char*>(reserve) + rb.map_size_;
         void* second = mremap(first, rb.map_size_, rb.map_size_,
                               MREMAP_MAYMOVE | MREMAP_DONTUNMAP | MREMAP_FIXED,
