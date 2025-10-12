@@ -3,13 +3,13 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <unistd.h>
 #include <variant>
 
 #include <errno.h>
 #include <fcntl.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
-#include <unistd.h>
 
 #ifndef MFD_CLOEXEC
 #define MFD_CLOEXEC 0x0001
@@ -17,7 +17,7 @@
 
 struct RingBuffer {
     using ElementType = int64_t;
-    static constexpr size_t kPageSize = 1u << 12;
+    static constexpr size_t kPageSize = 1 << 12;
 
     static size_t CeilToPage(size_t n) {
         return (n + kPageSize - 1) & ~(kPageSize - 1);
@@ -30,7 +30,7 @@ struct RingBuffer {
 
         RingBuffer rb;
         rb.map_size_ = CeilToPage(capacity * sizeof(ElementType));
-        rb.cap_ = rb.map_size_ / sizeof(ElementType);
+        rb.cap_ = rb.map_size_ / sizeof(ElementType));
         rb.start_ = 0;
         rb.count_ = 0;
 
