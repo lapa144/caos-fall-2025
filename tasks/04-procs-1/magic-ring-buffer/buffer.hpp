@@ -3,16 +3,22 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
-#include <unistd.h>
 #include <variant>
 
-#include <sys/errno.h>
+#include <errno.h>
+#include <fcntl.h>
 #include <sys/mman.h>
-#include <unused.hpp>  // TODO: remove before flight.
+#include <sys/stat.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+
+#ifndef MFD_CLOEXEC
+#define MFD_CLOEXEC 0x0001
+#endif
 
 struct RingBuffer {
     using ElementType = int64_t;
-    static constexpr size_t kPageSize = 1 << 12;
+    static constexpr size_t kPageSize = 1u << 12;
 
     static size_t CeilToPage(size_t n) {
         return (n + kPageSize - 1) & ~(kPageSize - 1);
@@ -72,6 +78,13 @@ struct RingBuffer {
         return rb;
     }
 
+    ~RingBuffer() {
+        if (base_) {
+            munmap(static_cast<void*>(base_), map_size_ * 2);
+            base_ = nullptr;
+        }
+    }
+
     size_t Capacity() const {
         return cap_;
     }
@@ -101,9 +114,9 @@ struct RingBuffer {
     }
 
   private:
-    ElementType* base_;
-    size_t map_size_;
-    size_t cap_;
-    size_t start_;
-    size_t count_;
+    ElementType* base_ = nullptr;
+    size_t map_size_ = 0;
+    size_t cap_ = 0;
+    size_t start_ = 0;
+    size_t count_ = 0;
 };
