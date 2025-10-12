@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <unistd.h>
 #include <variant>
 
 #include <sys/errno.h>
@@ -23,40 +24,51 @@ struct RingBuffer {
         }
 
         RingBuffer rb;
-
         rb.map_size_ = CeilToPage(capacity * sizeof(ElementType));
         rb.cap_ = rb.map_size_ / sizeof(ElementType);
         rb.start_ = 0;
         rb.count_ = 0;
 
+        int fd = syscall(SYS_memfd_create, "magic-ring", MFD_CLOEXEC);
+        if (fd < 0) {
+            return int(errno);
+        }
+        if (ftruncate(fd, rb.map_size_) < 0) {
+            int e = errno;
+            close(fd);
+            return int(e);
+        }
+
         void* reserve = mmap(nullptr, rb.map_size_ * 2, PROT_NONE,
                              MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
         if (reserve == MAP_FAILED) {
-            return int(errno);
+            int e = errno;
+            close(fd);
+            return int(e);
         }
 
         void* first = mmap(reserve, rb.map_size_, PROT_READ | PROT_WRITE,
-                           MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
+                           MAP_SHARED | MAP_FIXED, fd, 0);
         if (first == MAP_FAILED) {
             int e = errno;
             munmap(reserve, rb.map_size_ * 2);
+            close(fd);
             return int(e);
         }
 
-        rb.base_ = static_cast<ElementType*>(first);
-
-        void* second_addr = (char*)rb.base_ + rb.map_size_;
-
-        void* second = mremap(rb.base_, rb.map_size_, rb.map_size_,
-                              MREMAP_MAYMOVE | MREMAP_DONTUNMAP | MREMAP_FIXED,
-                              second_addr);
+        void* second =
+            mmap(static_cast<char*>(reserve) + rb.map_size_, rb.map_size_,
+                 PROT_READ | PROT_WRITE, MAP_SHARED | MAP_FIXED, fd, 0);
         if (second == MAP_FAILED) {
             int e = errno;
-            munmap(rb.base_, rb.map_size_);
+            munmap(first, rb.map_size_);
             munmap(reserve, rb.map_size_ * 2);
+            close(fd);
             return int(e);
         }
 
+        close(fd);
+        rb.base_ = static_cast<ElementType*>(first);
         return rb;
     }
 
