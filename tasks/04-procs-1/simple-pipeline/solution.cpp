@@ -2,21 +2,21 @@
 #include <unistd.h>
 
 int main(int argc, char* argv[]) {
-    if (argc != 2) {
+    if (argc != 3) {
         return -1;
     }
-    auto CMD_1 = argv[0];
-    auto CMD_2 = argv[1];
+    auto CMD_1 = argv[1];
+    auto CMD_2 = argv[2];
 
     int fd[2];
     if (pipe(fd) == -1) {
-        return -1;
+        return 0;
     }
 
     pid_t pid_1 = fork();
 
     if (pid_1 == -1) {
-        return -1;
+        return 0;
     }
     if (pid_1 == 0) {
         close(fd[0]);
