@@ -1,6 +1,9 @@
 stages:
   - test
 
+default:
+  cache: []
+
 test_solutions:
   image: domwst/caos-runner
   tags: [caos]
