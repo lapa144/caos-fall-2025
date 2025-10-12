@@ -43,4 +43,5 @@ int main(int argc, char* argv[]) {
     close(fd[1]);
     waitpid(pid_1, NULL, 0);
     waitpid(pid_2, NULL, 0);
+    return 0;
 }
