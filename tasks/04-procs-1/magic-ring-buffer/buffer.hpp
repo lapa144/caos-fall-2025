@@ -6,12 +6,12 @@
 #include <unistd.h>
 #include <variant>
 
+#include <cstdio>
+#include <ctime>
 #include <errno.h>
 #include <fcntl.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
-#include <cstdio>
-#include <ctime>
 
 #ifndef MFD_CLOEXEC
 #define MFD_CLOEXEC 0x0001
@@ -48,21 +48,29 @@ struct RingBuffer {
         int fd = memfd_create("magic-ring", MFD_CLOEXEC);
         if (fd < 0) {
             char name[64];
-            std::snprintf(name, sizeof(name), "/magic_ring_%d_%lu",
-                          getpid(), (unsigned long)std::time(nullptr));
+            std::snprintf(name, sizeof(name), "/magic_ring_%d_%lu", getpid(),
+                          (unsigned long)std::time(nullptr));
             fd = shm_open(name, O_RDWR | O_CREAT | O_EXCL, 0600);
-            if (fd >= 0) shm_unlink(name);
+            if (fd >= 0) {
+                shm_unlink(name);
+            }
         }
 
         if (fd >= 0) {
             if (ftruncate(fd, rb.map_size_) < 0) {
-                int e = errno; close(fd); munmap(reserve, rb.map_size_ * 2); return int(e);
+                int e = errno;
+                close(fd);
+                munmap(reserve, rb.map_size_ * 2);
+                return int(e);
             }
 
             void* first = mmap(reserve, rb.map_size_, PROT_READ | PROT_WRITE,
                                MAP_SHARED | MAP_FIXED, fd, 0);
             if (first == MAP_FAILED) {
-                int e = errno; munmap(reserve, rb.map_size_ * 2); close(fd); return int(e);
+                int e = errno;
+                munmap(reserve, rb.map_size_ * 2);
+                close(fd);
+                return int(e);
             }
 
             void* second =
@@ -84,7 +92,9 @@ struct RingBuffer {
         void* first = mmap(reserve, rb.map_size_, PROT_READ | PROT_WRITE,
                            MAP_SHARED | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
         if (first == MAP_FAILED) {
-            int e = errno; munmap(reserve, rb.map_size_ * 2); return int(e);
+            int e = errno;
+            munmap(reserve, rb.map_size_ * 2);
+            return int(e);
         }
 
         void* second_addr = static_cast<char*>(reserve) + rb.map_size_;
