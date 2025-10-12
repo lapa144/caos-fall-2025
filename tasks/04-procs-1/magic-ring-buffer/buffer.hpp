@@ -23,6 +23,46 @@ struct RingBuffer {
     using ElementType = int64_t;
     static constexpr size_t kPageSize = 1 << 12;
 
+    RingBuffer() = default;
+    RingBuffer(const RingBuffer&) = delete;
+    RingBuffer& operator=(const RingBuffer&) = delete;
+
+    RingBuffer(RingBuffer&& other) noexcept
+        : base_(other.base_), map_size_(other.map_size_), cap_(other.cap_),
+          start_(other.start_), count_(other.count_) {
+        other.base_ = nullptr;
+        other.map_size_ = 0;
+        other.cap_ = 0;
+        other.start_ = 0;
+        other.count_ = 0;
+    }
+
+    RingBuffer& operator=(RingBuffer&& other) noexcept {
+        if (this != &other) {
+            if (base_) {
+                munmap(static_cast<void*>(base_), map_size_ * 2);
+            }
+            base_ = other.base_;
+            map_size_ = other.map_size_;
+            cap_ = other.cap_;
+            start_ = other.start_;
+            count_ = other.count_;
+            other.base_ = nullptr;
+            other.map_size_ = 0;
+            other.cap_ = 0;
+            other.start_ = 0;
+            other.count_ = 0;
+        }
+        return *this;
+    }
+
+    ~RingBuffer() {
+        if (base_) {
+            munmap(static_cast<void*>(base_), map_size_ * 2);
+            base_ = nullptr;
+        }
+    }
+
     static size_t CeilToPage(size_t n) {
         return (n + kPageSize - 1) & ~(kPageSize - 1);
     }
@@ -44,7 +84,6 @@ struct RingBuffer {
             return int(errno);
         }
 
-        // ВАЖНО: MAP_SHARED (не PRIVATE)
         void* first = mmap(reserve, rb.map_size_, PROT_READ | PROT_WRITE,
                            MAP_SHARED | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
         if (first == MAP_FAILED) {
@@ -66,13 +105,6 @@ struct RingBuffer {
 
         rb.base_ = static_cast<ElementType*>(first);
         return rb;
-    }
-
-    ~RingBuffer() {
-        if (base_) {
-            munmap(static_cast<void*>(base_), map_size_ * 2);
-            base_ = nullptr;
-        }
     }
 
     size_t Capacity() const {
