@@ -1,6 +1,6 @@
+#include <fcntl.h>
 #include <sys/wait.h>
 #include <unistd.h>
-#include <unused.hpp>  // TODO: remove before flight.
 
 int main(int argc, char** argv) {
     if (argc != 4) {
@@ -13,7 +13,7 @@ int main(int argc, char** argv) {
         return -1;
     }
 
-    int fd_out = open(argv[3]), O_WRONLY | O_CREAT | O_TRUNC, 0666);
+    int fd_out = open(argv[3], O_WRONLY | O_CREAT | O_TRUNC, 0666);
     if (fd_out == -1) {
         return -1;
     }
