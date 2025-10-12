@@ -30,7 +30,7 @@ struct RingBuffer {
 
         RingBuffer rb;
         rb.map_size_ = CeilToPage(capacity * sizeof(ElementType));
-        rb.cap_ = rb.map_size_ / sizeof(ElementType);
+        rb.cap_ = rb.map_size_ / sizeof(ElementType));
         rb.start_ = 0;
         rb.count_ = 0;
 
