@@ -44,8 +44,9 @@ struct RingBuffer {
             return int(errno);
         }
 
+        // ВАЖНО: MAP_SHARED (не PRIVATE)
         void* first = mmap(reserve, rb.map_size_, PROT_READ | PROT_WRITE,
-                           MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
+                           MAP_SHARED | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
         if (first == MAP_FAILED) {
             int e = errno;
             munmap(reserve, rb.map_size_ * 2);
