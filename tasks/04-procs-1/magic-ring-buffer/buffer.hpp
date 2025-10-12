@@ -13,6 +13,7 @@
 
 #ifndef MFD_CLOEXEC
 #define MFD_CLOEXEC 0x0001
+#endif
 
 struct RingBuffer {
     using ElementType = int64_t;
