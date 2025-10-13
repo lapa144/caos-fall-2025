@@ -1,4 +1,7 @@
 #include "allocator.hpp"
+
+#include <cstdint>
+#include <sys/mman.h>
 #include <syscalls.hpp>
 #include <type_traits>
 #include <unused.hpp>
@@ -40,10 +43,6 @@ struct FreeNode {
 struct AllocatorState {
     FreeNode* free_[7];
 
-    AllocatorState()
-        : free_{nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr} {
-    }
-
     void* Allocate(size_t size) {
         if (size == 0) {
             size = 16;
@@ -52,7 +51,7 @@ struct AllocatorState {
         int ci = ClassIndex(size);
         if (ci < 0) {
             size_t total = sizeof(Header) + size;
-            void* p = mmap(nullptr, total, PROT_READ | PROT_WRITE,
+            void* p = MMap(nullptr, total, PROT_READ | PROT_WRITE,
                            MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
             if (p == MAP_FAILED) {
                 return nullptr;
@@ -70,7 +69,7 @@ struct AllocatorState {
                 per = 1;
             }
             size_t total = per * chunk;
-            void* page = mmap(nullptr, total, PROT_READ | PROT_WRITE,
+            void* page = MMap(nullptr, total, PROT_READ | PROT_WRITE,
                               MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
             if (page == MAP_FAILED) {
                 return nullptr;
@@ -89,7 +88,6 @@ struct AllocatorState {
         }
         auto* node = free_[ci];
         free_[ci] = node->next;
-        auto* h = (Header*)((char*)node - sizeof(Header));
         return (void*)node;
     }
 
@@ -100,7 +98,7 @@ struct AllocatorState {
         auto* h = (Header*)((char*)ptr - sizeof(Header));
         if (h->big_flag) {
             size_t total = sizeof(Header) + (size_t)h->size_given;
-            munmap((void*)h, total);
+            MUnMap((void*)h, total);
             return;
         }
         int ci = ClassIndex((size_t)h->size_given);
