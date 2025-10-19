@@ -58,7 +58,7 @@ int main(int argc, char* argv[]) {
     }
 
     if (done == cmd) {
-        kkill(tmr, SIGTERM);
+        kill(tmr, SIGTERM);
         (void)waitpid(tmr, nullptr, 0);
 
         if (WIFEXITED(st)) {
