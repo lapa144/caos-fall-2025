@@ -2,6 +2,7 @@
 
 #include <unused.hpp>  // TODO: remove before flight.
 
+// https://disk.360.yandex.ru/i/MalbyfKRAzaeEA
 SubstringsCount CountSubstrings(const char* s) {
     SubstringsCount res;
     size_t i = 0;
@@ -88,5 +89,3 @@ S_ORO: {
 
 END: { return res; }
 }
-
-//https://disk.360.yandex.ru/i/MalbyfKRAzaeEA
