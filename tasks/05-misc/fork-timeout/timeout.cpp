@@ -18,7 +18,9 @@ int main(int argc, char* argv[]) {
 
     errno = 0;
     char* end = nullptr;
+    long long duration_ll = std::strtoll(argv[1], &end, 10);
     int duration = std::strtoll(argv[1], &end, 10);
+    unsigned duration = static_cast<unsigned>(duration_ll);
 
     pid_t cmd = fork();
 
