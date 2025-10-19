@@ -23,9 +23,7 @@ int main() {
             if (i + 1 < bytes.size()) {
                 unsigned char b1 = bytes[i + 1];
                 std::uint32_t cp = ((b0 & 0x1Fu) << 6) | (b1 & 0x3Fu);
-                if (cp == 0x0401 || cp == 0x0451 ||
-                    (cp >= 0x0410 && cp <= 0x042F) ||
-                    (cp >= 0x0430 && cp <= 0x044F)) {
+                if (cp >= 0x0400 && cp <= 0x04FF) {
                     ++cyrillic_chars;
                 }
             }
