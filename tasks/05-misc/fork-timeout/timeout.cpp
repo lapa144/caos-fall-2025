@@ -19,6 +19,9 @@ int main(int argc, char* argv[]) {
     errno = 0;
     char* end = nullptr;
     long long duration_ll = std::strtoll(argv[1], &end, 10);
+    if (errno || argv[1][0] == '\0' || *end != '\0' || duration_ll < 0) {
+        return usage();
+    }
     unsigned duration = static_cast<unsigned>(duration_ll);
 
     pid_t cmd = fork();
