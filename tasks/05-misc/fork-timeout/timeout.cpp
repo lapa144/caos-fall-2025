@@ -72,5 +72,17 @@ int main(int argc, char* argv[]) {
     }
     kill(-cmd, SIGTERM);
 
+    for (int i = 0; i < 3; ++i) {
+        pid_t r = waitpid(cmd, &st, WNOHANG);
+        if (r == cmd) {
+            break;
+        }
+        sleep(1);
+    }
+
+    kill(-cmd, SIGKILL);
+    waitpid(cmd, nullptr, 0);
+    waitpid(tmr, nullptr, 0);
+
     return 124;
 }
