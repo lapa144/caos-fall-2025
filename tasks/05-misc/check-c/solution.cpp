@@ -49,5 +49,6 @@ int main(int argc, char** argv) {
     } else {
         std::cout << "Invalid\n";
     }
+
     return 0;
 }
