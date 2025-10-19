@@ -1,8 +1,8 @@
 #include <cstdlib>
 #include <iostream>
 #include <string>
+#include <sys/wait.h>
 #include <unistd.h>
-#include <unused.hpp>  // TODO: remove before flight.
 
 int main(int argc, char** argv) {
     if (argc != 2) {
