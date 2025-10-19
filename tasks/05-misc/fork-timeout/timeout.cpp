@@ -58,11 +58,12 @@ int main(int argc, char* argv[]) {
     }
 
     if (done == cmd) {
-        kill(tmr, SIGTERM);
-        waitpid(tmr, nullptr, 0);
+        kkill(tmr, SIGTERM);
+        (void)waitpid(tmr, nullptr, 0);
 
         if (WIFEXITED(st)) {
-            return WEXITSTATUS(st);
+            int code = WEXITSTATUS(st);
+            return (code == 127) ? 125 : code;
         }
         if (WIFSIGNALED(st)) {
             return 128 + WTERMSIG(st);
@@ -70,14 +71,6 @@ int main(int argc, char* argv[]) {
         return 125;
     }
     kill(-cmd, SIGTERM);
-
-    for (int i = 0; i < 3; ++i) {
-        pid_t r = waitpid(cmd, &st, WNOHANG);
-        if (r == cmd) {
-            break;
-        }
-        sleep(1);
-    }
 
     return 124;
 }
