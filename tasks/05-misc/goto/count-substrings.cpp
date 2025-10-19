@@ -88,4 +88,5 @@ S_ORO: {
 
 END: { return res; }
 }
+
 //https://disk.360.yandex.ru/i/MalbyfKRAzaeEA
