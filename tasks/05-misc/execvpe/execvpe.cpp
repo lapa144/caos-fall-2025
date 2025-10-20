@@ -6,8 +6,21 @@
 #include <cerrno>
 #include <linux/limits.h>
 
+static const char* FindChar(const char* s, char ch) {
+    while (*s && *s != ch) {
+        ++s;
+    }
+    return (*s == ch) ? s : nullptr;
+}
+
+static void MemCopy(char* dst, const char* src, unsigned long n) {
+    for (unsigned long i = 0; i < n; ++i) {
+        dst[i] = src[i];
+    }
+}
+
 int ExecVPE(const char* file, const char** argv, const char** envp) {
-    if (StrChr(file, '/')) {
+    if (FindChar(file, '/')) {
         return ExecVE(file, argv, envp);
     }
 
@@ -28,8 +41,9 @@ int ExecVPE(const char* file, const char** argv, const char** envp) {
 
     char buf[PATH_MAX + 1];
     const char* p = path;
+
     for (;;) {
-        const char* colon = StrChr(p, ':');
+        const char* colon = FindChar(p, ':');
         unsigned long dir_len =
             colon ? (unsigned long)(colon - p) : (unsigned long)StrLen(p);
 
@@ -42,10 +56,11 @@ int ExecVPE(const char* file, const char** argv, const char** envp) {
 
         unsigned long file_len = (unsigned long)StrLen(file);
         unsigned long need = dir_len + 1 + file_len;
+
         if (need <= (unsigned long)PATH_MAX) {
-            MemCpy(buf, dir, dir_len);
+            MemCopy(buf, dir, dir_len);
             buf[dir_len] = '/';
-            MemCpy(buf + dir_len + 1, file, file_len);
+            MemCopy(buf + dir_len + 1, file, file_len);
             buf[dir_len + 1 + file_len] = '\0';
 
             if (ExecVE(buf, argv, envp) >= 0) {
