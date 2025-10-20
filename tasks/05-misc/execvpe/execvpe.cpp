@@ -20,12 +20,12 @@ static void MemCopy(char* dst, const char* src, unsigned long n) {
     }
 }
 
-static int TryExecWithShell(const char* path, const char** argv,
-                            const char** envp) {
+static int TryExecOrShellOnENOEXEC(const char* path, const char** argv,
+                                   const char** envp) {
     if (ExecVE(path, argv, envp) >= 0) {
         return 0;
     }
-    if (Errno != ENOEXEC && Errno != EACCES) {
+    if (Errno != ENOEXEC) {
         return -1;
     }
 
@@ -46,7 +46,7 @@ static int TryExecWithShell(const char* path, const char** argv,
 
 int ExecVPE(const char* file, const char** argv, const char** envp) {
     if (FindChar(file, '/')) {
-        return TryExecWithShell(file, argv, envp);
+        return TryExecOrShellOnENOEXEC(file, argv, envp);
     }
 
     const char* path = nullptr;
@@ -86,7 +86,7 @@ int ExecVPE(const char* file, const char** argv, const char** envp) {
             MemCopy(buf + dir_len + 1, file, file_len);
             buf[dir_len + 1 + file_len] = '\0';
 
-            if (TryExecWithShell(buf, argv, envp) >= 0) {
+            if (TryExecOrShellOnENOEXEC(buf, argv, envp) >= 0) {
                 return 0;
             }
             if (Errno != ENOENT && Errno != ENOTDIR && Errno != EACCES) {
