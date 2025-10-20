@@ -25,9 +25,10 @@ static int TryExecWithShell(const char* path, const char** argv,
     if (ExecVE(path, argv, envp) >= 0) {
         return 0;
     }
-    if (Errno != ENOEXEC) {
+    if (Errno != ENOEXEC && Errno != EACCES) {
         return -1;
     }
+
     int ac = 0;
     while (argv[ac]) {
         ++ac;
@@ -39,6 +40,7 @@ static int TryExecWithShell(const char* path, const char** argv,
         sh_argv[i + 1] = argv[i];
     }
     sh_argv[ac + 1] = nullptr;
+
     return ExecVE("/bin/sh", sh_argv, envp);
 }
 
