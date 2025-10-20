@@ -3,6 +3,7 @@
 #include <c-strings.hpp>
 #include <syscalls.hpp>
 
+#include <alloca.h>
 #include <cerrno>
 #include <linux/limits.h>
 
@@ -19,9 +20,31 @@ static void MemCopy(char* dst, const char* src, unsigned long n) {
     }
 }
 
+static int TryExecWithShell(const char* path, const char** argv,
+                            const char** envp) {
+    if (ExecVE(path, argv, envp) >= 0) {
+        return 0;
+    }
+    if (Errno != ENOEXEC) {
+        return -1;
+    }
+    int ac = 0;
+    while (argv[ac]) {
+        ++ac;
+    }
+    const char** sh_argv = (const char**)alloca((ac + 2) * sizeof(char*));
+    sh_argv[0] = "sh";
+    sh_argv[1] = path;
+    for (int i = 1; i < ac; ++i) {
+        sh_argv[i + 1] = argv[i];
+    }
+    sh_argv[ac + 1] = nullptr;
+    return ExecVE("/bin/sh", sh_argv, envp);
+}
+
 int ExecVPE(const char* file, const char** argv, const char** envp) {
     if (FindChar(file, '/')) {
-        return ExecVE(file, argv, envp);
+        return TryExecWithShell(file, argv, envp);
     }
 
     const char* path = nullptr;
@@ -41,7 +64,6 @@ int ExecVPE(const char* file, const char** argv, const char** envp) {
 
     char buf[PATH_MAX + 1];
     const char* p = path;
-
     for (;;) {
         const char* colon = FindChar(p, ':');
         unsigned long dir_len =
@@ -56,14 +78,13 @@ int ExecVPE(const char* file, const char** argv, const char** envp) {
 
         unsigned long file_len = (unsigned long)StrLen(file);
         unsigned long need = dir_len + 1 + file_len;
-
         if (need <= (unsigned long)PATH_MAX) {
             MemCopy(buf, dir, dir_len);
             buf[dir_len] = '/';
             MemCopy(buf + dir_len + 1, file, file_len);
             buf[dir_len + 1 + file_len] = '\0';
 
-            if (ExecVE(buf, argv, envp) >= 0) {
+            if (TryExecWithShell(buf, argv, envp) >= 0) {
                 return 0;
             }
             if (Errno != ENOENT && Errno != ENOTDIR && Errno != EACCES) {
