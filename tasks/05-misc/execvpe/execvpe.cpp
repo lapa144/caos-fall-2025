@@ -6,9 +6,6 @@
 #include <cerrno>
 #include <linux/limits.h>
 
-#include <sys/syslimits.h>
-#include <unused.hpp>
-
 int ExecVPE(const char* file, const char** argv, const char** envp) {
     if (StrChr(file, '/')) {
         return ExecVE(file, argv, envp);
@@ -35,6 +32,7 @@ int ExecVPE(const char* file, const char** argv, const char** envp) {
         const char* colon = StrChr(p, ':');
         unsigned long dir_len =
             colon ? (unsigned long)(colon - p) : (unsigned long)StrLen(p);
+
         const char* dir = p;
         char dot = '.';
         if (dir_len == 0) {
