@@ -5,10 +5,18 @@
 
 .global ArgSumShort
 ArgSumShort:
-    // TODO: your code here.
+    mov rax, rdi
+    add rax, [rsi]
+    mov rdx, [rdx]
+    add rax, [rdx]
     ret
 
 .global ArgSumLong
 ArgSumLong:
-    // TODO: your code here.
+    mov rax, r9
+    mov r10, [rsp + 8]
+    add rax, [r10]
+    mov r11, [rsp + 16]
+    mov r11, [r11]
+    add rax, [r11]
     ret
