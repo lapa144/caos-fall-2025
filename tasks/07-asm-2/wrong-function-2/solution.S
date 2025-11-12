@@ -3,5 +3,6 @@
 
 .text
 .global Solve
+.extern Process
 Solve:
-// TODO: your code here.
+    jmp Process + 4 
