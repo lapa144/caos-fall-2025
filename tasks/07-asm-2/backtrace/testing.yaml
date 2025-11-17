@@ -2,8 +2,9 @@ tests:
   - type: run-cmd
     cmd: [python3, tool:nej-runner, --checker, cmp, --run-cmd, build:solution_backtrace]
     profiles:
-      - asan
       - debug
+      - asan
+      - release
   - type: report-score
     task: backtrace
 editable:

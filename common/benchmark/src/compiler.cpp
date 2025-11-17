@@ -5,7 +5,7 @@
 namespace detail {
 
 void DoNotOptimize(const void* ptr) {
-    asm volatile("" ::"g"(ptr) : "memory");
+    asm volatile("" ::"g"(ptr));
 }
 
 }  // namespace detail
