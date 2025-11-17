@@ -26,7 +26,7 @@ Indirect.Call:
     push r14
     push r15
 
-    mov  rdx, rax
+    mov  r12, rax
 
     call rbx
     mov  rdi, rax
@@ -34,7 +34,7 @@ Indirect.Call:
     call rcx
     mov  rsi, rax
 
-    mov  rax, rdx
+    mov rax, r12
     call rax
 
     pop  r15
