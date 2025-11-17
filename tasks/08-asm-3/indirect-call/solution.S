@@ -26,32 +26,35 @@ Indirect.Call:
     push r14
     push r15
 
-    mov  r12, rax
+    mov r12, rax
 
     call rbx
-    mov  rdi, rax
+    mov r13, rax
 
     call rcx
-    mov  rsi, rax
+    mov r14, rax
+
+    mov rdi, r13
+    mov rsi, r14
 
     mov rax, r12
     call rax
 
-    pop  r15
-    pop  r14
-    pop  r13
-    pop  r12
-    pop  r11
-    pop  r10
-    pop  r9
-    pop  r8
-    pop  rbp
-    pop  rdi
-    pop  rsi
-    pop  rdx
-    pop  rcx
-    pop  rbx
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop r11
+    pop r10
+    pop r9
+    pop r8
+    pop rbp
+    pop rdi
+    pop rsi
+    pop rdx
+    pop rcx
+    pop rbx
 
-    add  rsp, 8
+    add rsp, 8
 
     ret
