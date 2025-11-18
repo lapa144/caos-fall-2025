@@ -1,7 +1,10 @@
 #include "syscalls.hpp"
 
-#include <errno.h>
 #include <sys/mman.h>
+
+extern "C" {
+int errno;
+}
 
 int Pipe2(int* pipes, int flags) {
     long ret;
@@ -14,7 +17,6 @@ int Pipe2(int* pipes, int flags) {
 
     if (ret < 0) {
         errno = -ret;
-        return -1;
     }
 
     return (int)ret;
@@ -32,7 +34,6 @@ int Open(const char* filename, int flags, mode_t mode) {
 
     if (ret < 0) {
         errno = -ret;
-        return -1;
     }
 
     return (int)ret;
@@ -49,7 +50,6 @@ int Close(int fd) {
 
     if (ret < 0) {
         errno = -ret;
-        return -1;
     }
 
     return (int)ret;
@@ -66,7 +66,6 @@ ssize_t Write(int fd, const char* buf, size_t count) {
 
     if (ret < 0) {
         errno = -ret;
-        return -1;
     }
 
     return (ssize_t)ret;
@@ -83,7 +82,6 @@ ssize_t Read(int fd, char* buf, size_t count) {
 
     if (ret < 0) {
         errno = -ret;
-        return -1;
     }
 
     return (ssize_t)ret;
@@ -124,7 +122,6 @@ int MUnMap(void* mem, size_t len) {
 
     if (ret < 0) {
         errno = -ret;
-        return -1;
     }
 
     return (int)ret;
