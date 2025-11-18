@@ -2,59 +2,58 @@
 .section .note.GNU-stack
 
 .text
-# uint64_t Indirect.Call(
-#     uint64_t (*rax)(uint64_t, uint64_t),
-#     uint64_t (*rbx)(),
-#     uint64_t (*rcx)()
-# );
 .global Indirect.Call
 Indirect.Call:
-        sub rsp, 8
+    push rbp
+    mov rbp, rsp
 
-        push rbx
-        push rcx
-        push rdx
-        push rsi
-        push rdi
-        push rbp
-        push r8
-        push r9
-        push r10
-        push r11
-        push r12
-        push r13
-        push r14
-        push r15
+    push rbx
+    push rcx
+    push r12
+    push r13
+    push r14
+    push r15
+    push rdi
+    push rsi
+    push rdx
+    push r8
+    push r9
+    push r10
+    push r11
 
-        mov r12, rax
+    push rax
+    sub rsp, 16
 
-        call rbx
-        mov r13, rax
+    mov rax, [rbp - 8]
+    call rax
 
-        call rcx
-        mov r14, rax
+    mov [rbp - 128], rax
 
-        mov rdi, r13
-        mov rsi, r14
+    mov rax, [rbp - 16]
+    call rax
 
-        mov rax, r12
-        call rax
+    mov rsi, rax
+    mov rdi, [rbp - 128]
 
-        pop r15
-        pop r14
-        pop r13
-        pop r12
-        pop r11
-        pop r10
-        pop r9
-        pop r8
-        pop rbp
-        pop rdi
-        pop rsi
-        pop rdx
-        pop rcx
-        pop rbx
+    mov rax, [rbp - 112]
+    call rax
 
-        add rsp, 8
+    add rsp, 16
+    add rsp, 8
 
-        ret
+    pop r11
+    pop r10
+    pop r9
+    pop r8
+    pop rdx
+    pop rsi
+    pop rdi
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop rcx
+    pop rbx
+
+    pop rbp
+    ret
