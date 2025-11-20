@@ -58,6 +58,7 @@ static uint64_t EvalPolish(const PolishOp* program, size_t prog_len,
                     default:
                         break;
                     }
+
                     st.push_back(res);
                 } else if constexpr (std::is_same_v<T, TraceElement>) {
                     size_t n = st.size();
