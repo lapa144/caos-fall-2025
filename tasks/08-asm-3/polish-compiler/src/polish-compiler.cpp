@@ -124,7 +124,6 @@ struct PolishCompiler::Impl {
             }
         };
 
-
         auto mov_rsi_mrsp = [&](uint32_t off) {
             emit8(0x48);
             emit8(0x8B);
