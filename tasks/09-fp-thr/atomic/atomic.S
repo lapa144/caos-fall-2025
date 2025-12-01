@@ -1,13 +1,14 @@
 .intel_syntax noprefix
 
-.section .note.GNU-stack
+.section .note.GNU-stack,"",@progbits
 
 .text
 
 .global AtomicStore
 AtomicStore:
-     mov     qword ptr [rdi], rsi
-     ret
+    mov     qword ptr [rdi], rsi
+    mfence
+    ret
 
 .global AtomicLoad
 AtomicLoad:
