@@ -14,19 +14,16 @@ struct FuncForcast {
 
 void ComputeBlock(const std::vector<bool>& a, std::size_t start,
                   std::size_t end, FuncForcast& out) {
-    bool f0 = false;
-    bool f1 = true;
+    bool x0 = false;
+    bool x1 = true;
 
     for (std::size_t i = start; i < end; ++i) {
-        bool v = a[i];
-        bool nf0 = f0 ? v : true;
-        bool nf1 = f1 ? v : true;
-        f0 = nf0;
-        f1 = nf1;
+        x0 = impl(x0, a[i]);
+        x1 = impl(x1, a[i]);
     }
 
-    out.f0 = f0;
-    out.f1 = f1;
+    out.f0 = x0;
+    out.f1 = x1;
 }
 
 bool Implication(const std::vector<bool>& input) {
@@ -38,22 +35,16 @@ bool Implication(const std::vector<bool>& input) {
         return input[0];
     }
 
-    const std::size_t tail_start = 1;
-    const std::size_t tail_len = n - tail_start;
-
-    unsigned hw = std::thread::hardware_concurrency();
-    if (hw == 0) {
-        hw = 4;
-    }
-    std::size_t blocks = std::min<std::size_t>(hw, tail_len);
-
-    if (blocks <= 1) {
-        bool x = input[0];
-        for (std::size_t i = 1; i < n; ++i) {
-            x = impl(x, input[i]);
-        }
+    bool x = impl(input[0], input[1]);
+    if (n == 2) {
         return x;
     }
+
+    const std::size_t tail_start = 2;
+    const std::size_t tail_len = n - tail_start;
+
+    const std::size_t max_threads = 4;
+    std::size_t blocks = std::min(max_threads, tail_len);
 
     std::vector<FuncForcast> funcs(blocks);
     std::vector<std::thread> threads;
@@ -77,7 +68,7 @@ bool Implication(const std::vector<bool>& input) {
         t.join();
     }
 
-    bool res = input[0];
+    bool res = x;
     for (std::size_t i = 0; i < blocks; ++i) {
         res = res ? funcs[i].f1 : funcs[i].f0;
     }
