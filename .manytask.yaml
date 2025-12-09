@@ -19,7 +19,7 @@ deadlines:
       steps:
         1.0: 2025-09-19 21:00
         0.5: 2025-09-26 21:00
-      end: 2026-01-01 00:00
+      end: 2025-12-19 23:59
       enabled: true
       tasks:
         - task: a-plus-b
@@ -38,7 +38,7 @@ deadlines:
       steps:
         1.0: 2025-09-28 21:00
         0.5: 2025-10-05 21:00
-      end: 2026-01-01 00:00
+      end: 2025-12-19 23:59
       enabled: true
       tasks:
         - task: buf-writer
@@ -57,7 +57,7 @@ deadlines:
       steps:
         1.0: 2025-10-05 21:00
         0.5: 2025-10-12 21:00
-      end: 2026-01-01 00:00
+      end: 2025-12-19 23:59
       enabled: true
       tasks:
         - task: average
@@ -76,7 +76,7 @@ deadlines:
       steps:
         1.0: 2025-10-13 21:00
         0.5: 2025-10-20 21:00
-      end: 2026-01-01 00:00
+      end: 2025-12-19 23:59
       enabled: true
       tasks:
         - task: redirect-io
@@ -95,7 +95,7 @@ deadlines:
       steps:
         1.0: 2025-10-20 21:00
         0.5: 2025-10-27 21:00
-      end: 2026-01-01 00:00
+      end: 2025-12-19 23:59
       enabled: true
       tasks:
         - task: goto
@@ -114,7 +114,7 @@ deadlines:
       steps:
         1.0: 2025-11-03 21:00
         0.5: 2025-11-10 21:00
-      end: 2026-01-01 00:00
+      end: 2025-12-19 23:59
       enabled: true
       tasks:
         - task: arg-sum-1
@@ -133,7 +133,7 @@ deadlines:
       steps:
         1.0: 2025-11-13 21:00
         0.5: 2025-11-20 21:00
-      end: 2026-01-01 00:00
+      end: 2025-12-19 23:59
       enabled: true
       tasks:
         - task: args-fwd
@@ -152,7 +152,7 @@ deadlines:
       steps:
         1.0: 2025-11-26 21:00
         0.5: 2025-12-02 21:00
-      end: 2026-01-01 00:00
+      end: 2025-12-19 23:59
       enabled: true
       tasks:
         - task: dynlib
@@ -169,9 +169,9 @@ deadlines:
     - group: 09-fp-thr
       start: 2025-11-20 15:00
       steps:
-        1.0: 2025-12-04 21:00
+        1.0: 2025-12-05 21:00
         0.5: 2025-12-11 21:00
-      end: 2026-01-01 00:00
+      end: 2025-12-19 23:59
       enabled: true
       tasks:
         - task: mul8
@@ -185,9 +185,31 @@ deadlines:
         - task: queue
           score: 100
 
+    - group: 10-thr
+      start: 2025-12-04 09:00
+      steps:
+        1.0: 2025-12-17 21:00
+        0.5: 2025-12-19 23:59
+      end: 2025-12-19 23:59
+      enabled: true
+      tasks:
+        - task: implication
+          score: 100
+        - task: computation
+          score: 100
+        - task: thread-local-alloc
+          score: 100
+        - task: limbo
+          score: 100
+        - task: rw-lock
+          score: 100
+        - task: rw-lock-starvation
+          score: 100
+          url: https://gitlab.com/oleg-shatov/hse-caos-public/-/tree/main/tasks/10-thr/rw-lock
+
     - group: bonus
       start: 2025-10-25 19:00
-      end: 2026-01-01 00:00
+      end: 2025-12-19 23:59
       enabled: true
       tasks:
         - task: long-jump
