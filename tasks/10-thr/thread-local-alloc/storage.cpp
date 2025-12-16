@@ -21,13 +21,11 @@ void* Alloc(size_t size, size_t alignment) {
     if (size == 0) {
         return nullptr;
     }
-
     if (alignment == 0) {
         alignment = 1;
     }
 
     size_t p = (alignment == 1) ? off : AlignUp(off, alignment);
-
     if (p + size > kCap) {
         return nullptr;
     }
