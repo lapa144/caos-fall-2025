@@ -20,132 +20,112 @@ class RWLock {
 
     void ReadLock() {
         for (;;) {
-            while (writers_waiting_.load(std::memory_order_acquire) != 0) {
-                int seq = readers_seq_.load(std::memory_order_relaxed);
-                if (writers_waiting_.load(std::memory_order_acquire) == 0) {
-                    break;
-                }
-                FutexWait(&readers_seq_, seq);
-            }
-
-            int s = state_.load(std::memory_order_acquire);
-            if (s >= 0 &&
-                writers_waiting_.load(std::memory_order_acquire) == 0) {
-                int expected = s;
-                if (state_.compare_exchange_weak(expected, s + 1,
+            uint32_t s = state_.load(std::memory_order_acquire);
+            if ((s & (kW | kWW)) == 0) {
+                if (state_.compare_exchange_weak(s, s + 1,
                                                  std::memory_order_acquire,
                                                  std::memory_order_relaxed)) {
                     return;
                 }
                 continue;
             }
-
-            int seq = readers_seq_.load(std::memory_order_relaxed);
-            if (writers_waiting_.load(std::memory_order_acquire) == 0 &&
-                state_.load(std::memory_order_acquire) >= 0) {
-                continue;
-            }
-            FutexWait(&readers_seq_, seq);
+            FutexWait(s);
         }
     }
 
     void WriteLock() {
-        writers_waiting_.fetch_add(1, std::memory_order_acq_rel);
+        wwait_.fetch_add(1, std::memory_order_acq_rel);
+        state_.fetch_or(kWW, std::memory_order_acq_rel);
 
         for (;;) {
-            int expected = 0;
-            if (state_.compare_exchange_weak(expected, -1,
-                                             std::memory_order_acquire,
-                                             std::memory_order_relaxed)) {
-                break;
-            }
-
-            int seq = writers_seq_.load(std::memory_order_relaxed);
-            if (state_.load(std::memory_order_acquire) == 0) {
+            uint32_t s = state_.load(std::memory_order_acquire);
+            if ((s & (kRMask | kW)) == 0) {
+                uint32_t desired = (s | kW);
+                if (state_.compare_exchange_weak(s, desired,
+                                                 std::memory_order_acquire,
+                                                 std::memory_order_relaxed)) {
+                    break;
+                }
                 continue;
             }
-            FutexWait(&writers_seq_, seq);
+            FutexWait(s);
         }
 
-        writers_waiting_.fetch_sub(1, std::memory_order_acq_rel);
+        int left = wwait_.fetch_sub(1, std::memory_order_acq_rel) - 1;
+        if (left == 0) {
+            state_.fetch_and(~kWW, std::memory_order_release);
+        }
     }
 
     bool ReadTryLock() {
-        if (writers_waiting_.load(std::memory_order_acquire) != 0) {
-            return false;
-        }
-        int s = state_.load(std::memory_order_acquire);
-        while (s >= 0 &&
-               writers_waiting_.load(std::memory_order_acquire) == 0) {
-            int expected = s;
-            if (state_.compare_exchange_weak(expected, s + 1,
+        uint32_t s = state_.load(std::memory_order_acquire);
+        while ((s & (kW | kWW)) == 0) {
+            if (state_.compare_exchange_weak(s, s + 1,
                                              std::memory_order_acquire,
                                              std::memory_order_relaxed)) {
                 return true;
             }
-            s = expected;
         }
         return false;
     }
 
     bool WriteTryLock() {
-        int expected = 0;
-        return state_.compare_exchange_strong(
-            expected, -1, std::memory_order_acquire, std::memory_order_relaxed);
+        uint32_t s = state_.load(std::memory_order_acquire);
+        if ((s & (kRMask | kW | kWW)) != 0) {
+            return false;
+        }
+        return state_.compare_exchange_strong(s, kW, std::memory_order_acquire,
+                                              std::memory_order_relaxed);
     }
 
     void WriteUnlock() {
-        state_.store(0, std::memory_order_release);
+        int wc = wwait_.load(std::memory_order_acquire);
+        uint32_t next = (wc > 0) ? kWW : 0;
+        state_.store(next, std::memory_order_release);
 
-        if (writers_waiting_.load(std::memory_order_acquire) > 0) {
-            writers_seq_.fetch_add(1, std::memory_order_release);
-            FutexWake(&writers_seq_, 1);
+        if (wc > 0) {
+            FutexWake(1);
         } else {
-            readers_seq_.fetch_add(1, std::memory_order_release);
-            FutexWake(&readers_seq_, INT_MAX);
+            FutexWake(INT_MAX);
         }
     }
 
     void ReadUnlock() {
-        int prev = state_.fetch_sub(1, std::memory_order_release);
-        if (prev != 1) {
-            return;
-        }
-
-        if (writers_waiting_.load(std::memory_order_acquire) > 0) {
-            writers_seq_.fetch_add(1, std::memory_order_release);
-            FutexWake(&writers_seq_, 1);
-        } else {
-            readers_seq_.fetch_add(1, std::memory_order_release);
-            FutexWake(&readers_seq_, INT_MAX);
+        uint32_t prev = state_.fetch_sub(1, std::memory_order_release);
+        uint32_t now = prev - 1;
+        if ((now & kRMask) == 0) {
+            FutexWake(1);
         }
     }
 
   private:
-    static int FutexWait(std::atomic<int>* addr, int expected) {
+    static constexpr uint32_t kRMask = (1u << 30) - 1;
+    static constexpr uint32_t kW = 1u << 30;
+    static constexpr uint32_t kWW = 1u << 31;
+
+    void FutexWait(uint32_t expected) {
         for (;;) {
-            int rc = (int)syscall(SYS_futex, (int*)addr, FUTEX_WAIT_PRIVATE,
-                                  expected, nullptr, nullptr, 0);
+            int rc =
+                (int)syscall(SYS_futex, (int*)(&state_), FUTEX_WAIT_PRIVATE,
+                             (int)expected, nullptr, nullptr, 0);
             if (rc == 0) {
-                return 0;
+                return;
             }
             if (errno == EAGAIN) {
-                return 0;
+                return;
             }
             if (errno == EINTR) {
                 continue;
             }
-            return -1;
+            return;
         }
     }
 
-    static int FutexWake(std::atomic<int>* addr, int count) {
-        return (int)syscall(SYS_futex, (int*)addr, FUTEX_WAKE_PRIVATE, count,
-                            nullptr, nullptr, 0);
+    void FutexWake(int count) {
+        syscall(SYS_futex, (int*)(&state_), FUTEX_WAKE_PRIVATE, count, nullptr,
+                nullptr, 0);
     }
 
-    std::atomic<int> state_{0};
-    std::atomic<int> writers_waiting_{0};
-    std::atomic<int> readers_seq_{0};
-    std::atomic<int> writers_seq_{0};
+    std::atomic<uint32_t> state_{0};
+    std::atomic<int> wwait_{0};
 };
