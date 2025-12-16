@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <condition_variable>
+#include <memory>
 #include <mutex>
 #include <vector>
 
@@ -12,19 +13,19 @@ struct Limbo {
     }
 
     void Wait(int h) {
-        Waiter w(h);
+        auto w = std::make_shared<Waiter>(h);
         {
             std::unique_lock<std::mutex> lock(m_);
             if (height_ >= h) {
                 return;
             }
-            heap_.push_back(&w);
+            heap_.push_back(w);
             std::push_heap(heap_.begin(), heap_.end(), Cmp);
         }
 
-        std::unique_lock<std::mutex> lock(w.m);
-        while (!w.ready) {
-            w.cv.wait(lock);
+        std::unique_lock<std::mutex> lock(w->m);
+        while (!w->ready) {
+            w->cv.wait(lock);
         }
     }
 
@@ -34,17 +35,17 @@ struct Limbo {
             std::unique_lock<std::mutex> lock(m_);
             height_ = h;
             while (!heap_.empty()) {
-                Waiter* top = heap_.front();
+                const auto& top = heap_.front();
                 if (top->h > height_) {
                     break;
                 }
                 std::pop_heap(heap_.begin(), heap_.end(), Cmp);
-                notify_.push_back(heap_.back());
+                notify_.push_back(std::move(heap_.back()));
                 heap_.pop_back();
             }
         }
 
-        for (Waiter* w : notify_) {
+        for (auto& w : notify_) {
             {
                 std::lock_guard<std::mutex> lk(w->m);
                 w->ready = true;
@@ -64,12 +65,13 @@ struct Limbo {
         bool ready = false;
     };
 
-    static bool Cmp(Waiter* a, Waiter* b) {
+    static bool Cmp(const std::shared_ptr<Waiter>& a,
+                    const std::shared_ptr<Waiter>& b) {
         return a->h > b->h;
     }
 
     std::mutex m_;
     int height_ = 0;
-    std::vector<Waiter*> heap_;
-    std::vector<Waiter*> notify_;
+    std::vector<std::shared_ptr<Waiter>> heap_;
+    std::vector<std::shared_ptr<Waiter>> notify_;
 };
