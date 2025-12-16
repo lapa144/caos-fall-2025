@@ -3,7 +3,6 @@
 #include <atomic>
 #include <cerrno>
 #include <climits>
-#include <cstddef>
 #include <linux/futex.h>
 #include <sys/syscall.h>
 #include <unistd.h>
@@ -20,17 +19,20 @@ class RWLock {
 
     void ReadLock() {
         for (;;) {
-            if (writers_waiting_.load(std::memory_order_acquire) == 0) {
-                int s = state_.load(std::memory_order_acquire);
-                if (s >= 0) {
-                    int expected = s;
-                    if (state_.compare_exchange_weak(
-                            expected, s + 1, std::memory_order_acquire,
-                            std::memory_order_relaxed)) {
-                        return;
+            for (int spin = 0; spin < kSpin; ++spin) {
+                if (writers_waiting_.load(std::memory_order_acquire) == 0) {
+                    int s = state_.load(std::memory_order_acquire);
+                    if (s >= 0 &&
+                        writers_waiting_.load(std::memory_order_acquire) == 0) {
+                        int expected = s;
+                        if (state_.compare_exchange_weak(
+                                expected, s + 1, std::memory_order_acquire,
+                                std::memory_order_relaxed)) {
+                            return;
+                        }
                     }
-                    continue;
                 }
+                Relax();
             }
 
             int seq = readers_seq_.load(std::memory_order_relaxed);
@@ -38,7 +40,17 @@ class RWLock {
                 state_.load(std::memory_order_acquire) >= 0) {
                 continue;
             }
+
+            readers_sleeping_.fetch_add(1, std::memory_order_acq_rel);
+            seq = readers_seq_.load(std::memory_order_relaxed);
+            if (writers_waiting_.load(std::memory_order_acquire) == 0 &&
+                state_.load(std::memory_order_acquire) >= 0) {
+                readers_sleeping_.fetch_sub(1, std::memory_order_acq_rel);
+                continue;
+            }
+
             FutexWait(&readers_seq_, seq);
+            readers_sleeping_.fetch_sub(1, std::memory_order_acq_rel);
         }
     }
 
@@ -46,21 +58,32 @@ class RWLock {
         writers_waiting_.fetch_add(1, std::memory_order_acq_rel);
 
         for (;;) {
-            int expected = 0;
-            if (state_.compare_exchange_weak(expected, -1,
-                                             std::memory_order_acquire,
-                                             std::memory_order_relaxed)) {
-                break;
+            for (int spin = 0; spin < kSpin; ++spin) {
+                int expected = 0;
+                if (state_.compare_exchange_weak(expected, -1,
+                                                 std::memory_order_acquire,
+                                                 std::memory_order_relaxed)) {
+                    writers_waiting_.fetch_sub(1, std::memory_order_acq_rel);
+                    return;
+                }
+                Relax();
             }
 
             int seq = writers_seq_.load(std::memory_order_relaxed);
             if (state_.load(std::memory_order_acquire) == 0) {
                 continue;
             }
-            FutexWait(&writers_seq_, seq);
-        }
 
-        writers_waiting_.fetch_sub(1, std::memory_order_acq_rel);
+            writers_sleeping_.fetch_add(1, std::memory_order_acq_rel);
+            seq = writers_seq_.load(std::memory_order_relaxed);
+            if (state_.load(std::memory_order_acquire) == 0) {
+                writers_sleeping_.fetch_sub(1, std::memory_order_acq_rel);
+                continue;
+            }
+
+            FutexWait(&writers_seq_, seq);
+            writers_sleeping_.fetch_sub(1, std::memory_order_acq_rel);
+        }
     }
 
     bool ReadTryLock() {
@@ -92,10 +115,14 @@ class RWLock {
 
         if (writers_waiting_.load(std::memory_order_acquire) > 0) {
             writers_seq_.fetch_add(1, std::memory_order_release);
-            FutexWake(&writers_seq_, 1);
+            if (writers_sleeping_.load(std::memory_order_acquire) > 0) {
+                FutexWake(&writers_seq_, 1);
+            }
         } else {
             readers_seq_.fetch_add(1, std::memory_order_release);
-            FutexWake(&readers_seq_, INT_MAX);
+            if (readers_sleeping_.load(std::memory_order_acquire) > 0) {
+                FutexWake(&readers_seq_, INT_MAX);
+            }
         }
     }
 
@@ -107,11 +134,23 @@ class RWLock {
 
         if (writers_waiting_.load(std::memory_order_acquire) > 0) {
             writers_seq_.fetch_add(1, std::memory_order_release);
-            FutexWake(&writers_seq_, 1);
+            if (writers_sleeping_.load(std::memory_order_acquire) > 0) {
+                FutexWake(&writers_seq_, 1);
+            }
         }
     }
 
   private:
+    static constexpr int kSpin = 200;
+
+    static inline void Relax() {
+#if defined(__x86_64__) || defined(__i386__)
+        asm volatile("pause" ::: "memory");
+#else
+        asm volatile("" ::: "memory");
+#endif
+    }
+
     static int FutexWait(std::atomic<int>* addr, int expected) {
         for (;;) {
             int rc = (int)syscall(SYS_futex, (int*)addr, FUTEX_WAIT_PRIVATE,
@@ -138,4 +177,6 @@ class RWLock {
     std::atomic<int> writers_waiting_{0};
     std::atomic<int> readers_seq_{0};
     std::atomic<int> writers_seq_{0};
+    std::atomic<int> readers_sleeping_{0};
+    std::atomic<int> writers_sleeping_{0};
 };
